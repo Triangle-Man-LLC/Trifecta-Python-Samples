@@ -18,6 +18,9 @@ from fs_trifecta import FsDevice
 ports = serial.tools.list_ports.comports()
 available_ports = [port.device for port in ports]
 
+initialized = False
+imu = None
+
 # Try initializing each port until successful.
 for port in available_ports:
     try:
@@ -29,32 +32,39 @@ for port in available_ports:
         
             if(initialized):
                 print(f'Successfully connected on {port}!')
+                print(f'Device name: {imu.name}')
                 imu.fs_set_stream_state(True) # Start streaming.
                 break  # Exit the loop once successful.
         if(initialized):
             break # Exit the second loop as well, we only are reading from one IMU only
     except Exception as e:
         print(f'Failed to initialize on {port}: {e}')
-else:
+
+if not initialized:
     print('All attempts to initialize the device have failed.')
-    exit
+    raise SystemExit(1)
 
-if (initialized):
-    # Then, enter a main loop which reads IMU data.
-    counter = 0
-    try:
-        while True:
-            imu.fs_handle_receive_buffer()
-            print(f'IMU Data - Time: {imu.packet.time}, Quaternion: ({imu.packet.q0},{imu.packet.q1},{imu.packet.q2},{imu.packet.q3}), Euler: ({imu.packet.roll}, {imu.packet.pitch}, {imu.packet.yaw})\r')
-            if (counter % 1000 == 0):
-                imu.fs_set_stream_state(True) # [Optional] Send a keepalive signal in case the IMU cable was unplugged etc.
-            counter+=1
-            # Handle your other tasks here e.g. read from other sensors, GPIO, etc.
+# Then, enter a main loop which reads IMU data.
+counter = 0
+try:
+    while True:
+        imu.fs_handle_receive_buffer()
+        packet = imu.packet
+        print(f'IMU Data - Time: {packet.time}, Type: {packet.type}, '
+              f'Quaternion: ({packet.q0},{packet.q1},{packet.q2},{packet.q3}), '
+              f'Euler: ({packet.roll:.2f}, {packet.pitch:.2f}, {packet.yaw:.2f}), '
+              f'Omega (deg/s): ({packet.omega_x:.2f}, {packet.omega_y:.2f}, {packet.omega_z:.2f}), '
+              f'Acc (m/s^2): ({packet.acc_x:.2f}, {packet.acc_y:.2f}, {packet.acc_z:.2f}), '
+              f'Baro (mbar): {packet.barometric_pressure:.2f}\r')
+        if (counter % 1000 == 0):
+            imu.fs_set_stream_state(True) # [Optional] Send a keepalive signal in case the IMU cable was unplugged etc.
+        counter+=1
+        # Handle your other tasks here e.g. read from other sensors, GPIO, etc.
 
-            # [Optional] Small delay to prevent CPU overload (adjust as needed).
-            time.sleep(0.001)   
-    except:
-        # Cleanup on shutdown received.
-        imu.fs_set_stream_state(False)        
-        time.sleep(0.1)
-        print("\nIMU stream stopped. Exiting!")
+        # [Optional] Small delay to prevent CPU overload (adjust as needed).
+        time.sleep(0.001)
+except KeyboardInterrupt:
+    # Cleanup on shutdown received.
+    imu.fs_set_stream_state(False)
+    time.sleep(0.1)
+    print("\nIMU stream stopped. Exiting!")

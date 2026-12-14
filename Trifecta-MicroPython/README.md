@@ -9,7 +9,7 @@ Support for Micropython is offered by the examples in this folder.
 
 (2) Copy fs_trifecta_mp.py to your device filesystem.
 
-(3) Copy the contents of example_serial_main.py to your main.py, or just run the contents of example_serial_main.py (if you are using a capable IDE like <a href="https://thonny.org/">Thonny</a>.
+(3) Copy the contents of example_serial_single_imu.py to your main.py, or just run the contents of example_serial_single_imu.py (if you are using a capable IDE like <a href="https://thonny.org/">Thonny</a>).
 
 
 ### Notes ###
