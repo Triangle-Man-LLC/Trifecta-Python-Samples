@@ -23,11 +23,12 @@ imu = FsDevice(uart_id = 1, tx_pin = 18, rx_pin = 26)
 # While FsDevice.fs_identify_device() is false, wait 100 ms and call the function again.
 initialized = False
 while(not initialized):
-    print(f'Waiting for IMU connection!')
-    initialized = (imu.fs_identify_device() != 0)
-    time.sleep(0.05)   
+    print('Waiting for IMU connection!')
+    initialized = imu.fs_identify_device()
+    time.sleep(0.05)
     if(initialized):
-        print(f'Successfully connected on to IMU!')
+        print('Successfully connected on to IMU!')
+        print('Device name:', imu.name)
         imu.fs_set_stream_state(True) # Start streaming
         break  # Exit the loop once successful
 
@@ -35,7 +36,14 @@ while(not initialized):
 counter = 0
 while(True):
     imu.fs_handle_receive_buffer()
-    print(f'IMU Data - Time: {imu.packet.time}, Quaternion: ({imu.packet.q0},{imu.packet.q1},{imu.packet.q2},{imu.packet.q3}), Euler: ({imu.packet.roll}, {imu.packet.pitch}, {imu.packet.yaw})\r')
+    packet = imu.packet
+    print('IMU Data - Time: {}, Type: {}, Quaternion: ({},{},{},{}), Euler: ({:.2f}, {:.2f}, {:.2f}), Omega (deg/s): ({:.2f}, {:.2f}, {:.2f}), Acc (m/s^2): ({:.2f}, {:.2f}, {:.2f}), Baro (mbar): {:.2f}'.format(
+        packet.time, packet.type,
+        packet.q0, packet.q1, packet.q2, packet.q3,
+        packet.roll, packet.pitch, packet.yaw,
+        packet.omega_x, packet.omega_y, packet.omega_z,
+        packet.acc_x, packet.acc_y, packet.acc_z,
+        packet.barometric_pressure))
     if (counter % 1000 == 0):
         imu.fs_set_stream_state(True) # [Optional] Send a keepalive signal in case the IMU cable was unplugged etc.
     counter+=1
